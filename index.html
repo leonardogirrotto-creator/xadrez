@@ -866,13 +866,16 @@ function pushFullState(){
   const { ref, update, db } = window.FB;
   update(ref(db, 'rooms/' + currentRoomId), {
     boardState: {
-      board: board,
+      // Serializamos como string JSON porque o Firebase Realtime Database
+      // corrompe arrays que contêm valores null (casas vazias do tabuleiro),
+      // convertendo-os erroneamente em objetos e perdendo o alinhamento dos índices.
+      boardJson: JSON.stringify(board),
       turn: turn,
-      enPassantTarget: enPassantTarget,
+      enPassantTarget: enPassantTarget===null ? -1 : enPassantTarget,
       castlingRights: castlingRights,
       halfMoveClock: halfMoveClock,
-      lastMoveFrom: lastMoveFrom,
-      lastMoveTo: lastMoveTo,
+      lastMoveFrom: lastMoveFrom===null ? -1 : lastMoveFrom,
+      lastMoveTo: lastMoveTo===null ? -1 : lastMoveTo,
       gameOver: gameOver,
       updatedBy: myOnlineColor,
       ts: Date.now()
@@ -886,13 +889,13 @@ function applyRemoteState(state){
   if (state.updatedBy === myOnlineColor) return;
 
   applyingRemoteMove = true;
-  board = state.board.slice();
+  board = JSON.parse(state.boardJson);
   turn = state.turn;
-  enPassantTarget = state.enPassantTarget;
+  enPassantTarget = (state.enPassantTarget===-1) ? null : state.enPassantTarget;
   castlingRights = state.castlingRights;
   halfMoveClock = state.halfMoveClock;
-  lastMoveFrom = state.lastMoveFrom;
-  lastMoveTo = state.lastMoveTo;
+  lastMoveFrom = (state.lastMoveFrom===-1) ? null : state.lastMoveFrom;
+  lastMoveTo = (state.lastMoveTo===-1) ? null : state.lastMoveTo;
   selectedSquare = null;
   applyingRemoteMove = false;
 
