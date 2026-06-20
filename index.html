@@ -782,6 +782,9 @@ function joinRoom(roomId, room){
 
     onDisconnect(ref(db, 'rooms/' + roomId + '/guestConnected')).set(false);
 
+    // O convidado já entra direto no jogo — não precisa esperar evento de status
+    startOnlineGame({ ...room, guestName: name });
+
     listenToRoom(roomId, false);
   });
 }
@@ -843,9 +846,18 @@ function startOnlineGame(room){
   document.getElementById('game-info-label').innerHTML =
     `Você: ${colorNames[myOnlineColor]} vs ${escapeHtml(opponentName)} <span class="mp-status connected">● online</span>`;
 
-  initBoard();
-  pushFullState(); // host publica o estado inicial
-  render();
+  if (isRoomHost){
+    // Só o host inicializa o tabuleiro e publica o estado inicial.
+    // O convidado recebe esse estado via listener (applyRemoteState) e não inicializa por conta própria,
+    // evitando que os dois publiquem estados diferentes ao mesmo tempo (race condition).
+    initBoard();
+    pushFullState();
+    render();
+  } else {
+    // Convidado: mostra um tabuleiro vazio temporário até o estado do host chegar
+    board = Array(64).fill(null);
+    render();
+  }
 }
 
 // Publica o estado completo do tabuleiro no Firebase
